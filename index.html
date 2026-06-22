@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Dashboard – GĐC 25 Vạn Kiếp</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+  :root {
+    --bg:#0b0f1a;--surface:#131929;--surface2:#1a2236;--border:#22314c;
+    --text:#e2e8f0;--muted:#94a3b8;--soft:#64748b;
+    --blue:#38bdf8;--green:#22c55e;--yellow:#fbbf24;--red:#f43f5e;--purple:#a78bfa;
+    --grab:#00b14f;--shopee:#ee4d2d;--be:#f5a623;--xanhsm:#00c6d7;--store:#a78bfa;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+  header{padding:22px 28px;background:linear-gradient(135deg,#111827,#131929 60%,#172554);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#fbbf24,#f43f5e);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+  h1{font-size:20px;font-weight:800;letter-spacing:-.02em}
+  .subtitle{font-size:12px;color:var(--muted);margin-top:4px}
+  .badge{padding:7px 12px;border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.04);font-size:12px;color:#cbd5e1}
+  main{padding:24px 28px;max-width:1680px;margin:0 auto}
+  .grid{display:grid;gap:16px}
+  .summary-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:18px}
+  .overview-grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}
+  @media(max-width:1180px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:620px){.overview-grid{grid-template-columns:1fr}}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;position:relative;overflow:hidden}
+  .card:before{content:'';position:absolute;left:0;top:0;right:0;height:3px;background:var(--accent,var(--blue))}
+  .label{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;margin-bottom:9px}
+  .value{font-family:'JetBrains Mono',monospace;font-size:22px;font-weight:700;line-height:1.2}
+  .note{font-size:12px;color:var(--muted);margin-top:7px;line-height:1.5}
+  .good{color:#4ade80} .warn{color:#fbbf24} .bad{color:#fb7185}
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;margin-bottom:18px}
+  .section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .section-title{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#cbd5e1;font-weight:800}
+  .section-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .chart-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;margin-bottom:18px}
+  .chart-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:18px;margin-bottom:18px}
+  @media(max-width:980px){.chart-grid{grid-template-columns:1fr}}
+  canvas{width:100%!important}
+
+  .chart-grid .section{min-height:420px;display:flex;flex-direction:column}
+  .chart-box{position:relative;flex:1;min-height:300px;width:100%}
+  .chart-box canvas{height:100%!important;max-height:320px}
+  #channelChart{max-height:320px!important}
+  .table-wrap{overflow:auto;border:1px solid var(--border);border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
+  th{background:var(--surface2);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em;padding:11px;text-align:right;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:11px;border-bottom:1px solid var(--border);text-align:right;color:#dbeafe}
+  tr:last-child td{border-bottom:none}
+  .num{font-family:'JetBrains Mono',monospace}
+  .total-row td{font-weight:800;color:var(--yellow);background:rgba(251,191,36,.06)}
+  .kpi-row td{font-weight:800;color:var(--red);background:rgba(244,63,94,.07)}
+  .insight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+  .insight{background:#0b0f1a;border:1px solid var(--border);border-radius:14px;padding:16px}
+  .insight h3{font-size:14px;margin-bottom:8px}
+  .insight p{font-size:13px;line-height:1.65;color:#cbd5e1}
+  .pill{display:inline-flex;gap:7px;align-items:center;padding:6px 10px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.04);font-size:12px;color:#cbd5e1}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .footer-note{font-size:12px;color:var(--soft);line-height:1.6;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo"></div>
+    <div>
+      <h1>Executive Business Dashboard – GĐC 25 Vạn Kiếp</h1>
+      <div class="subtitle">Dữ liệu thực tế từ POS · 01/01/2026 → 21/06/2026 · T6 là dữ liệu chưa đủ tháng</div>
+    </div>
+  </div>
+  
+</header>
+
+<main>
+  <div class="grid summary-grid overview-grid">
+    <div class="card" style="--accent:var(--yellow)">
+      <div class="label">Doanh thu thuần YTD</div>
+      <div class="value">1.508.622.665đ</div>
+      <div class="note">Tổng T1–T6/2026</div>
+    </div>
+    <div class="card" style="--accent:var(--green)">
+      <div class="label">Tổng số đơn</div>
+      <div class="value">16,513</div>
+      <div class="note">Tổng đơn hàng thực tế</div>
+    </div>
+    <div class="card" style="--accent:var(--blue)">
+      <div class="label">AOV trung bình</div>
+      <div class="value">91.360đ</div>
+      <div class="note">Doanh thu thuần / số đơn</div>
+    </div>
+    <div class="card" style="--accent:var(--red)">
+      <div class="label">% KPI doanh thu</div>
+      <div class="value">82.0%</div>
+      <div class="note">KPI T1–T6: 1.840.000.000đ</div>
+    </div>
+    <div class="card" style="--accent:var(--green)">
+      <div class="label">AOV tăng trưởng</div>
+      <div class="value">+22.0%</div>
+      <div class="note">T1: 78.847đ → T6: 96.213đ</div>
+    </div>
+    <div class="card" style="--accent:var(--purple)">
+      <div class="label">Size bán chạy nhất</div>
+      <div class="value">Mi Nơ (M)</div>
+      <div class="note">6.415 phần bán ra</div>
+    </div>
+    <div class="card" style="--accent:var(--red)">
+      <div class="label">Chi phí / Doanh thu</div>
+      <div class="value">2,2%</div>
+      <div class="note">33.071.928đ / 1.508.622.665đ</div>
+    </div>
+    <div class="card" style="--accent:var(--blue)">
+      <div class="label">Kênh bán hàng lớn nhất</div>
+      <div class="value">Grab</div>
+      <div class="note">58,8% doanh thu</div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Executive Summary</div>
+        
+      </div>
+      
+    </div>
+    <div class="insight-grid">
+      <div class="insight">
+        <h3 class="good">Điểm nổi bật</h3>
+        <p>Doanh thu YTD đạt <b>1,51 tỷ</b>, AOV tăng <b>+22,0%</b>, chi phí hỗ trợ bán hàng chỉ chiếm <b>2,2%</b> doanh thu. Rating Google cải thiện từ <b>4.5 → 4.7</b>.</p>
+      </div>
+      <div class="insight">
+        <h3 class="warn">Rủi ro chính</h3>
+        <p>Doanh thu đang phụ thuộc lớn vào Grab với tỷ trọng <b>58,8%</b>. Kênh tại cửa hàng chiếm <b>17,6%</b>, cần tăng traffic offline và tỷ lệ khách quay lại.</p>
+      </div>
+      <div class="insight">
+        <h3 style="color:var(--blue)">Ưu tiên Q3</h3>
+        <p>Xây dựng roadmap tăng trưởng Q3 theo 3 điểm rơi truyền thông: <b>Tháng 07 – Mùa mưa</b>, <b>Tháng 08 – Back To School</b> và <b>Tháng 09 – Sinh nhật Gà Đại Ca 1 tuổi</b>. Tiếp tục duy trì Happy Tuesday, Review Google và hoàn thiện đo lường ROI theo từng kênh bán hàng.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Marketing Efficiency</div>
+        <div class="section-sub">Đo hiệu quả chi phí Marketing trên doanh thu và đơn hàng</div>
+      </div>
+      <span class="pill"><span class="dot" style="background:var(--green)"></span> Cost efficiency đang tốt</span>
+    </div>
+    <div class="grid summary-grid" style="margin-bottom:16px">
+      <div class="card" style="--accent:var(--red)"><div class="label">Marketing Cost</div><div class="value">33.071.928đ</div><div class="note">Chi phí hỗ trợ bán hàng tại cửa hàng</div></div>
+      <div class="card" style="--accent:var(--yellow)"><div class="label">Revenue Generated</div><div class="value">1,51 tỷ</div><div class="note">Doanh thu thuần YTD</div></div>
+      <div class="card" style="--accent:var(--green)"><div class="label">ROI Marketing</div><div class="value">45,6x</div><div class="note">1.508.622.665đ / 33.071.928đ</div></div>
+      <div class="card" style="--accent:var(--blue)"><div class="label">Cost / Order</div><div class="value">2.003đ</div><div class="note">33.071.928đ / 16.513 đơn</div></div>
+      <div class="card" style="--accent:var(--purple)"><div class="label">Cost / Revenue</div><div class="value">2,2%</div><div class="note">Chi phí vẫn trong vùng kiểm soát</div></div>
+    </div>
+    <div class="footer-note">Lưu ý: phần này chưa bao gồm App Food Ads, nên cần bổ sung ở kỳ báo cáo tiếp theo để đánh giá ROAS theo từng nền tảng đầy đủ hơn.</div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Growth Snapshot</div>
+        <div class="section-sub">So sánh T1 với T6 để thể hiện xu hướng tăng trưởng/chuyển dịch</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Chỉ số</th><th>T1</th><th>T6*</th><th>Biến động</th><th>Nhận định</th></tr></thead>
+        <tbody>
+          <tr><td>Doanh thu thuần</td><td class="num">244.426.300đ</td><td class="num">187.423.015đ</td><td class="num bad">-23,3%</td><td>T6 mới đến 21/06, chưa đủ tháng để kết luận giảm thực tế.</td></tr>
+          <tr><td>Số đơn hàng</td><td class="num">3.100</td><td class="num">1.948</td><td class="num bad">-37,2%</td><td>Cần kéo lại traffic và tần suất mua trong giai đoạn mùa mưa.</td></tr>
+          <tr><td>AOV</td><td class="num">78.847đ</td><td class="num">96.213đ</td><td class="num good">+22,0%</td><td>Giá trị đơn hàng tăng, chứng minh khách có xu hướng mua size/combo cao hơn.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Business Impact</div>
+        <div class="section-sub">Tập trung 3 chỉ số quản trị: doanh thu thuần, số đơn, AOV</div>
+      </div>
+      <span class="pill"><span class="dot" style="background:var(--green)"></span> Tự động tính từ dữ liệu tháng</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tháng</th><th>Doanh thu thuần</th><th>Số đơn hàng</th><th>AOV</th><th>% KPI</th><th>Nhận định nhanh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Tháng 1</td><td class="num">244.426.300đ</td><td class="num">3,100</td><td class="num">78.847đ</td><td class="num">81.5%</td><td>Baseline đầu năm</td></tr>
+          <tr><td>Tháng 2</td><td class="num">200.978.000đ</td><td class="num">2,189</td><td class="num">91.813đ</td><td class="num">80.4%</td><td>Số đơn giảm nhưng AOV tăng</td></tr>
+          <tr><td>Tháng 3</td><td class="num">273.305.350đ</td><td class="num">2,946</td><td class="num">92.772đ</td><td class="num">85.4%</td><td>Doanh thu phục hồi</td></tr>
+          <tr><td>Tháng 4</td><td class="num">302.623.000đ</td><td class="num">3,186</td><td class="num">94.985đ</td><td class="num">100.9%</td><td>Tháng tốt nhất về doanh thu và số đơn</td></tr>
+          <tr><td>Tháng 5</td><td class="num">299.867.000đ</td><td class="num">3,144</td><td class="num">95.378đ</td><td class="num">85.7%</td><td>Duy trì gần bằng T4</td></tr>
+          <tr><td>Tháng 6*</td><td class="num">187.423.015đ</td><td class="num">1,948</td><td class="num">96.213đ</td><td class="num">58.6%</td><td>Dữ liệu đến 21/06, cần theo dõi full tháng</td></tr>
+          <tr class="total-row"><td>Tổng / TB</td><td class="num">1.508.622.665đ</td><td class="num">16,513</td><td class="num">91.360đ</td><td class="num">82.0%</td><td>Tổng T1–T6/2026</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="chart-grid">
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Revenue Trend vs KPI</div>
+          <div class="section-sub">Doanh thu thuần theo tháng so với KPI</div>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="revenueChart"></canvas></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="section-title">Channel Mix</div>
+          <div class="section-sub">Tỷ trọng doanh thu theo kênh bán</div>
+        </div>
+      </div>
+      <div class="chart-box"><canvas id="channelChart"></canvas></div>
+      <div id="channelLegend" class="footer-note"></div>
+    </section>
+  </div>
+
+  <div class="chart-grid-3">
+    <section class="section">
+      <div class="section-head">
+        <div><div class="section-title">Order Trend</div><div class="section-sub">Số đơn hàng theo tháng</div></div>
+      </div>
+      <canvas id="orderChart" height="160"></canvas>
+    </section>
+    <section class="section">
+      <div class="section-head">
+        <div><div class="section-title">AOV Trend</div><div class="section-sub">Giá trị trung bình mỗi đơn</div></div>
+      </div>
+      <canvas id="aovChart" height="160"></canvas>
+    </section>
+    <section class="section">
+      <div class="section-head">
+        <div><div class="section-title">Delivery vs Store</div><div class="section-sub">Online delivery so với tại cửa hàng</div></div>
+      </div>
+      <canvas id="deliveryStoreChart" height="160"></canvas>
+    </section>
+  </div>
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Channel Performance</div>
+        <div class="section-sub"></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Kênh</th>
+            <th>T1</th><th>T2</th><th>T3</th><th>T4</th><th>T5</th><th>T6*</th>
+            <th>T7</th><th>T8</th><th>T9</th><th>T10</th><th>T11</th><th>T12</th>
+            <th>Tổng</th><th>Tỷ trọng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="kpi-row">
+            <td>KPI mục tiêu</td>
+            <td class="num">300tr</td><td class="num">250tr</td><td class="num">320tr</td><td class="num">300tr</td><td class="num">350tr</td><td class="num">320tr</td>
+            <td class="num">320tr</td><td class="num">330tr</td><td class="num">340tr</td><td class="num">330tr</td><td class="num">330tr</td><td class="num">350tr</td>
+            <td class="num">3.840.000.000đ</td><td class="num">—</td>
+          </tr>
+          <tr class="kpi-row">
+            <td>% Đạt KPI</td>
+            <td class="num">81.5%</td><td class="num">80.4%</td><td class="num">85.4%</td><td class="num">100.9%</td><td class="num">85.7%</td><td class="num">58.6%</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">39.3%</td><td class="num">YTD</td>
+          </tr>
+          <tr>
+            <td>Grab</td>
+            <td class="num">121.908.000đ</td><td class="num">98.413.000đ</td><td class="num">170.384.000đ</td><td class="num">193.255.000đ</td><td class="num">182.807.000đ</td><td class="num">120.176.500đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">886.943.500đ</td><td class="num">58.8%</td>
+          </tr>
+          <tr>
+            <td>Shopee</td>
+            <td class="num">26.816.500đ</td><td class="num">36.321.500đ</td><td class="num">43.816.050đ</td><td class="num">42.772.000đ</td><td class="num">45.170.000đ</td><td class="num">31.425.015đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">226.321.065đ</td><td class="num">15.0%</td>
+          </tr>
+          <tr>
+            <td>Be</td>
+            <td class="num">31.910.000đ</td><td class="num">23.339.000đ</td><td class="num">17.199.000đ</td><td class="num">19.431.000đ</td><td class="num">19.970.000đ</td><td class="num">11.915.000đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">123.764.000đ</td><td class="num">8.2%</td>
+          </tr>
+          <tr>
+            <td>Xanh SM</td>
+            <td class="num">0đ</td><td class="num">0đ</td><td class="num">0đ</td><td class="num">0đ</td><td class="num">3.155.000đ</td><td class="num">2.656.500đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">5.811.500đ</td><td class="num">0.4%</td>
+          </tr>
+          <tr>
+            <td>Tại cửa hàng</td>
+            <td class="num">63.791.800đ</td><td class="num">42.904.500đ</td><td class="num">41.906.300đ</td><td class="num">47.165.000đ</td><td class="num">48.765.000đ</td><td class="num">21.250.000đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">265.782.600đ</td><td class="num">17.6%</td>
+          </tr>
+          <tr class="total-row">
+            <td>Tổng doanh thu thuần</td>
+            <td class="num">244.426.300đ</td><td class="num">200.978.000đ</td><td class="num">273.305.350đ</td><td class="num">302.623.000đ</td><td class="num">299.867.000đ</td><td class="num">187.423.015đ</td>
+            <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+            <td class="num">1.508.622.665đ</td><td class="num">100%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+
+
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Store Operating Cost</div>
+        <div class="section-sub">Chi phí hỗ trợ bán hàng tại cửa hàng · Chưa bao gồm chi phí quảng cáo App Food</div>
+      </div>
+      <span class="pill"><span class="dot" style="background:var(--red)"></span> Excluding App Food Ads</span>
+    </div>
+
+    <div class="grid summary-grid" style="margin-bottom:16px">
+      <div class="card" style="--accent:var(--red)">
+        <div class="label">Tổng chi phí YTD</div>
+        <div class="value">33.071.928đ</div>
+        <div class="note">T1–T6/2026, chưa gồm App Food Ads</div>
+      </div>
+      <div class="card" style="--accent:var(--yellow)">
+        <div class="label">Cost / Net Revenue</div>
+        <div class="value">2,2%</div>
+        <div class="note">33.071.928đ / 1.508.622.665đ</div>
+      </div>
+      <div class="card" style="--accent:var(--blue)">
+        <div class="label">Chi phí lớn nhất</div>
+        <div class="value">Facebook Ads</div>
+        <div class="note">17.437.824đ · 52,7% tổng chi phí</div>
+      </div>
+      <div class="card" style="--accent:var(--purple)">
+        <div class="label">Quà tặng khách hàng</div>
+        <div class="value">5.122.000đ</div>
+        <div class="note">Chi phí quà tặng hỗ trợ CTKM & CSKH</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <section class="section" style="margin-bottom:0">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Monthly Cost vs Revenue</div>
+            <div class="section-sub">Chi phí cửa hàng theo tháng so với doanh thu thuần</div>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="monthlyCostChart"></canvas></div>
+      </section>
+      <section class="section" style="margin-bottom:0">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Cost Mix</div>
+            <div class="section-sub">Tỷ trọng chi phí theo hạng mục</div>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="costMixChart"></canvas></div>
+      </section>
+    </div>
+
+    <div class="table-wrap" style="margin-top:18px">
+      <table>
+        <thead>
+          <tr><th>Hạng mục</th><th>Chi phí</th><th>Tỷ trọng</th><th>Ghi chú</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Facebook Ads</td><td class="num">17.437.824đ</td><td class="num">52,7%</td><td>Quảng cáo Facebook GĐC HCM</td></tr>
+          <tr><td>TikTok Ads</td><td class="num">5.350.024đ</td><td class="num">16,2%</td><td>Quảng cáo TikTok GĐC HCM</td></tr>
+          <tr><td>POSM</td><td class="num">4.016.270đ</td><td class="num">12,1%</td><td>In ấn POSM, A1, thẻ cảm ơn, sổ tay, tuyển dụng</td></tr>
+          <tr><td>Quà tặng khách hàng</td><td class="num">5.122.000đ</td><td class="num">15,5%</td><td>Quà tặng phục vụ CTKM & chăm sóc khách hàng</td></tr>
+          <tr><td>Khác</td><td class="num">1.026.550đ</td><td class="num">3,1%</td><td>Decor CH, Zalo OA VAT, CapCut 3 tháng</td></tr>
+          <tr class="total-row"><td>Tổng</td><td class="num">33.071.928đ</td><td class="num">100%</td><td>Chưa bao gồm App Food Ads</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="insight-grid" style="margin-top:16px">
+      <div class="insight">
+        <h3 class="good">Positive</h3>
+        <p>Tổng chi phí hỗ trợ bán hàng chiếm 2,2% doanh thu thuần YTD, vẫn ở mức kiểm soát được cho cửa hàng.</p>
+      </div>
+      <div class="insight">
+        <h3 class="warn">Risk</h3>
+        <p>Chi phí tập trung nhiều vào Facebook Ads. Cần theo dõi hiệu quả theo đơn hàng/traffic để tránh chi phí tăng nhưng không tạo uplift tương ứng.</p>
+      </div>
+      <div class="insight">
+        <h3 style="color:var(--blue)">Next Action</h3>
+        <p>Bổ sung chi phí App Food Ads ở báo cáo tiếp theo để có góc nhìn đầy đủ về tổng ngân sách Marketing theo cửa hàng.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Promotion & Best-Seller Performance</div>
+        <div class="section-sub">Đã loại trừ các SKU quà tặng, CTKM, sản phẩm 0đ và combo để phản ánh đúng hành vi mua hàng thực tế</div>
+      </div>
+      <span class="pill"><span class="dot" style="background:var(--yellow)"></span> Nguồn: báo cáo mặt hàng bán chạy T1–T6/2026</span>
+    </div>
+
+    <div class="grid summary-grid" style="margin-bottom:16px">
+      <div class="card" style="--accent:var(--green)"><div class="label">Tổng SL sản phẩm bán</div><div class="value">26.359</div><div class="note">Đã loại SKU quà tặng/CTKM/combo</div></div>
+      <div class="card" style="--accent:var(--yellow)"><div class="label">Doanh thu sản phẩm</div><div class="value">1.576.457.000đ</div><div class="note">Tổng thành tiền sau khi lọc SKU khuyến mãi</div></div>
+      <div class="card" style="--accent:var(--blue)"><div class="label">Mặt hàng bán chạy nhất</div><div class="value" style="font-size:16px">Gà chua cay - nóng tính - size Mi nơ (M)</div><div class="note">1.602 phần · 89.702.000đ</div></div>
+      <div class="card" style="--accent:var(--purple)"><div class="label">Nhóm bán chạy nhất</div><div class="value" style="font-size:16px">SỐT NÓNG TÍNH - CHUA CAY</div><div class="note">5.774 phần · 393.095.000đ</div></div>
+    </div>
+
+    <div class="chart-grid">
+      <section class="section" style="margin-bottom:0">
+        <div class="section-head"><div><div class="section-title">Top Products by Quantity</div><div class="section-sub">Đã loại trừ các SKU quà tặng, CTKM, sản phẩm 0đ và combo để phản ánh đúng hành vi mua hàng thực tế</div></div></div>
+        <div class="chart-box"><canvas id="topProductChart"></canvas></div>
+      </section>
+      <section class="section" style="margin-bottom:0">
+        <div class="section-head"><div><div class="section-title">Top Product Groups</div><div class="section-sub">Không tính KM 0Đ và Combo; đã chuẩn hóa tên SỐT CHẢNH CHỌE</div></div></div>
+        <div class="chart-box"><canvas id="topGroupChart"></canvas></div>
+      </section>
+    </div>
+
+    <div class="table-wrap" style="margin-top:18px">
+      <table>
+        <thead><tr><th>Top</th><th>Mặt hàng</th><th>Nhóm</th><th>Số lượng</th><th>Thành tiền</th><th>Lợi nhuận</th></tr></thead>
+        <tbody><tr><td class="num">1</td><td>Gà chua cay - nóng tính - size Mi nơ (M)</td><td>SỐT NÓNG TÍNH - CHUA CAY</td><td class="num">1.602</td><td class="num">89.702.000đ</td><td class="num">35.200.520đ</td></tr><tr><td class="num">2</td><td>Gà tương tỏi - căng đét - size Mi nơ (M)</td><td>SỐT CĂNG ĐÉT - TƯƠNG TỎI</td><td class="num">1.376</td><td class="num">78.372.000đ</td><td class="num">42.392.148đ</td></tr><tr><td class="num">3</td><td>Gà chua ngọt - chảnh chọe - size Mi nơ (M)</td><td>SỐT CHẢNH CHỌE - CHUA NGỌT</td><td class="num">1.323</td><td class="num">75.699.000đ</td><td class="num">30.760.598đ</td></tr><tr><td class="num">4</td><td>Gà chua cay - nóng tính - size Bé bự (L)</td><td>SỐT NÓNG TÍNH - CHUA CAY</td><td class="num">1.130</td><td class="num">98.934.000đ</td><td class="num">52.252.658đ</td></tr><tr><td class="num">6</td><td>Gà chua cay - nóng tính - size Đại ca (XL)</td><td>SỐT NÓNG TÍNH - CHUA CAY</td><td class="num">1.021</td><td class="num">122.823.000đ</td><td class="num">53.684.845đ</td></tr><tr><td class="num">7</td><td>Gà chua cay - nóng tính - size Em bé (S)</td><td>SỐT NÓNG TÍNH - CHUA CAY</td><td class="num">966</td><td class="num">33.099.000đ</td><td class="num">13.386.929đ</td></tr><tr><td class="num">8</td><td>Gà chua ngọt - chảnh chọe - size Bé bự (L)</td><td>SỐT CHẢNH CHỌE - CHUA NGỌT</td><td class="num">953</td><td class="num">84.227.000đ</td><td class="num">27.449.018đ</td></tr><tr><td class="num">9</td><td>Gà tương tỏi - căng đét - size Em bé (S)</td><td>SỐT CĂNG ĐÉT - TƯƠNG TỎI</td><td class="num">905</td><td class="num">30.928.000đ</td><td class="num">12.281.545đ</td></tr><tr><td class="num">10</td><td>Gà tương tỏi - căng đét - size Bé bự (L)</td><td>SỐT CĂNG ĐÉT - TƯƠNG TỎI</td><td class="num">883</td><td class="num">77.533.000đ</td><td class="num">39.411.493đ</td></tr><tr><td class="num">11</td><td>Gà phô mai - u mê - size Em bé (S)</td><td>SỐT U MÊ - PHÔ MAI</td><td class="num">770</td><td class="num">33.755.000đ</td><td class="num">18.991.326đ</td></tr><tr><td class="num">12</td><td>Gà chua ngọt - chảnh chọe - size Em bé (S)</td><td>SỐT CHẢNH CHỌE - CHUA NGỌT</td><td class="num">734</td><td class="num">25.593.000đ</td><td class="num">12.641.564đ</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><div class="section-title">Promotion Calendar & Result Tracker</div><div class="section-sub">Danh sách CTKM đã chạy trong năm, gồm số lượt áp dụng, doanh thu ghi nhận và mục tiêu rating cho chương trình check-in.</div></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Loại CTKM</th><th>Thời gian</th><th>Chương trình</th><th>Kênh</th><th>Trạng thái</th><th>Kết quả cần fill</th></tr></thead>
+        <tbody>
+<tr><td>Mua món tặng món</td><td>10/01/2026 - 31/03/2026</td><td>MUA 1 M TẶNG 1 TS ĐÀI LOAN</td><td>Tại cửa hàng / App</td><td>Hoàn thành</td><td><b>145 lượt</b> · DT: <b>8.860.000đ</b></td></tr>
+<tr><td>Mua món tặng món</td><td>19/01/2026 - 28/02/2026</td><td>ĐẶT HÀNG QUA APP HĐ TỪ 89K TẶNG 3 BAO LÌ XÌ</td><td>App</td><td>Hoàn thành</td><td><b>685 lượt</b> · DT: <b>74.748.000đ</b></td></tr>
+<tr><td>Tặng món miễn phí</td><td>15/04/2026 - 01/05/2026</td><td>[CH] TẶNG BẮP RANG BƠ CHO HÓA ĐƠN TỪ 69K</td><td>Tại cửa hàng</td><td>Hoàn thành</td><td><b>117 lượt</b> · DT: <b>11.820.000đ</b></td></tr>
+<tr><td>Tặng món miễn phí</td><td>08/05/2026 - 30/05/2026</td><td>[APP] TẶNG BẮP CHO HĐ TỪ 89K</td><td>App</td><td>Hoàn thành</td><td><b>1.187 lượt</b> · DT: <b>140.093.000đ</b></td></tr>
+<tr><td>Review / Check-in</td><td>07/06/2026 - 31/08/2026</td><td>CHECK-IN TẶNG TRÀ SỮA THÁI ĐỎ</td><td>Tại cửa hàng</td><td>Đang chạy</td><td><b>33 lượt</b> · DT: <b>2.248.000đ</b><br>Mục tiêu: kéo rating Google từ <b>4.5 → 4.7</b>; dự kiến hết tháng đạt <b>4.8</b></td></tr>
+</tbody>
+      </table>
+    </div>
+    <div class="footer-note">Gợi ý nâng cấp kỳ sau: bổ sung App Food Ads, gross profit sau CTKM, uplift so với baseline và biến động rating Google theo tuần.</div>
+  </section>
+
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Campaign Roadmap Q3</div>
+        <div class="section-sub">Kế hoạch truyền thông & CTKM theo từng điểm rơi tăng trưởng trong Q3/2026</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tháng</th>
+            <th>Chủ đề</th>
+            <th>Hoạt động chính</th>
+            <th>Mục tiêu</th>
+            <th>KPI theo dõi</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>07/2026</b></td>
+            <td>Mùa Mưa Gà Đại Ca</td>
+            <td>Combo gà + nước, combo nhóm và CTKM tặng áo mưa: CH từ <b>199K</b>, App Food từ <b>299K</b>.</td>
+            <td>Tăng AOV và duy trì doanh thu trong giai đoạn thời tiết bất lợi.</td>
+            <td>AOV, tỷ lệ đạt ngưỡng, số đơn và doanh thu theo kênh.</td>
+          </tr>
+          <tr>
+            <td><b>08/2026</b></td>
+            <td>Back To School</td>
+            <td>Combo giá tốt cho học sinh – sinh viên, ưu đãi nhóm bạn và truyền thông tại khu vực trường học quanh cửa hàng.</td>
+            <td>Tăng traffic, tăng tần suất mua và tạo đợt doanh thu trước mùa tựu trường.</td>
+            <td>Số đơn, doanh thu theo combo, tỷ lệ khách mua nhóm.</td>
+          </tr>
+          <tr>
+            <td><b>09/2026</b></td>
+            <td>Sinh Nhật Gà Đại Ca 1 Tuổi</td>
+            <td>CTKM sinh nhật, minigame, quà tặng khách hàng, truyền thông đa kênh và hoạt động tri ân khách hàng.</td>
+            <td>Tăng nhận diện thương hiệu, tri ân khách hàng và tạo đợt tăng trưởng doanh thu.</td>
+            <td>Doanh thu, lượt tham gia, rating/review và sản lượng best-seller.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Q3 Recommendation</div>
+        <div class="section-sub"></div>
+      </div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight">
+        <h3 class="good">Continue</h3>
+        <p>Duy trì Happy Tuesday, chương trình Review Google và các combo có khả năng kéo AOV. Đây là nhóm hoạt động đang hỗ trợ tốt cho tần suất mua, độ tin cậy thương hiệu và có thể tiếp tục dùng làm nền cho các chiến dịch Q3.</p>
+      </div>
+      <div class="insight">
+        <h3 class="warn">Stop / Control</h3>
+        <p>Kiểm soát các CTKM tặng món nếu không chứng minh được uplift doanh thu hoặc số đơn. Tránh mở rộng quà tặng khi chưa có chỉ số cost/order và doanh thu tăng thêm.</p>
+      </div>
+      <div class="insight">
+        <h3 style="color:var(--blue)">Test</h3>
+        <p>Triển khai các chương trình tăng giá trị đơn hàng trong mùa mưa như combo gà + nước, combo nhóm và quà tặng theo hóa đơn. Đồng thời thử nghiệm CTKM tặng áo mưa tháng 07/2026:<br><br>• Cửa hàng: Hóa đơn từ <b>199.000đ</b> tặng 01 áo mưa.<br>• App Food: Hóa đơn từ <b>299.000đ</b> tặng 01 áo mưa.<br><br>Mục tiêu đánh giá khả năng tăng AOV, tỷ lệ khách đạt ngưỡng chi tiêu và hiệu quả duy trì doanh thu trong mùa mưa trước khi xem xét nhân rộng trên toàn hệ thống.</p>
+      </div>
+      <div class="insight">
+        <h3 style="color:var(--purple)">Scale</h3>
+        <p>Tập trung truyền thông, CTKM và hiển thị ưu tiên cho Size Mi Nơ (M) cùng nhóm sản phẩm Nóng Tính, Căng Đét và Chảnh Chọe nhằm tối đa hóa doanh thu từ các SKU đã được thị trường xác nhận hiệu quả.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <div class="section-title">Management Insight</div>
+        
+      </div>
+    </div>
+    <div class="insight-grid">
+      <div class="insight">
+        <h3 class="good">Positive</h3>
+        <p>AOV tăng <b>+22,0%</b>, tháng 4 đạt đỉnh doanh thu <b>302,6 triệu</b>, chi phí hỗ trợ bán hàng chỉ chiếm <b>2,2%</b> doanh thu và ROI Marketing đạt <b>45,6x</b>.</p>
+      </div>
+      <div class="insight">
+        <h3 class="warn">Risk</h3>
+        <p>Tháng 6 chưa đủ tháng và số đơn đang thấp. Doanh thu phụ thuộc Grab <b>58,8%</b>, trong khi kênh tại cửa hàng mới chiếm <b>17,6%</b>.</p>
+      </div>
+      <div class="insight">
+        <h3 style="color:var(--blue)">Next Action</h3>
+        <p>Ưu tiên tăng AOV bằng combo mùa mưa và CTKM áo mưa tháng 07, tiếp tục kéo review Google, tối ưu nhóm SKU bán chạy và bổ sung App Food Ads để đo ROAS/ROI theo từng kênh trong dashboard kỳ sau.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const DATA = {"months": ["T1", "T2", "T3", "T4", "T5", "T6*"], "monthLabels": ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6*"], "netRevenue": [244426300, 200978000, 273305350, 302623000, 299867000, 187423015], "orders": [3100, 2189, 2946, 3186, 3144, 1948], "aov": [78847, 91813, 92772, 94985, 95378, 96213], "kpi": [300000000, 250000000, 320000000, 300000000, 350000000, 320000000], "channels": {"Grab": [121908000, 98413000, 170384000, 193255000, 182807000, 120176500], "Shopee": [26816500, 36321500, 43816050, 42772000, 45170000, 31425015], "Be": [31910000, 23339000, 17199000, 19431000, 19970000, 11915000], "Xanh SM": [0, 0, 0, 0, 3155000, 2656500], "Tại cửa hàng": [63791800, 42904500, 41906300, 47165000, 48765000, 21250000]}, "channelTotals": {"Grab": 886943500, "Shopee": 226321065, "Be": 123764000, "Xanh SM": 5811500, "Tại cửa hàng": 265782600}, "summary": {"totalRevenue": 1508622665, "totalOrders": 16513, "avgAov": 91360, "kpiTotal": 1840000000, "kpiPct": 81.99036222826088, "bestRevenueMonth": "Tháng 4", "bestOrderMonth": "Tháng 4", "aovGrowth": 22.024934366558014, "topChannel": "Grab", "topChannelShare": 58.791606448521705}};
+const money = (n) => n.toLocaleString('vi-VN') + 'đ';
+const shortMoney = (n) => n >= 1e9 ? (n/1e9).toFixed(1)+' tỷ' : (n/1e6).toFixed(0)+'tr';
+Chart.defaults.color = '#94a3b8';
+Chart.defaults.borderColor = '#22314c';
+Chart.defaults.font.family = 'Inter';
+
+const colors = {
+  "Grab":"#00b14f",
+  "Shopee":"#ee4d2d",
+  "Be":"#f5a623",
+  "Xanh SM":"#00c6d7",
+  "Tại cửa hàng":"#a78bfa"
+};
+
+new Chart(document.getElementById('revenueChart'), {
+  type:'bar',
+  data:{
+    labels:DATA.months,
+    datasets:[
+      {label:'Doanh thu thuần', data:DATA.netRevenue, backgroundColor:'#38bdf8cc', borderRadius:6},
+      {label:'KPI', data:DATA.kpi, type:'line', borderColor:'#f43f5e', borderWidth:2.5, borderDash:[6,3], pointRadius:4, tension:.3}
+    ]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    scales:{y:{ticks:{callback:v=>shortMoney(v)}}},
+    plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.y)}}}
+  }
+});
+
+new Chart(document.getElementById('channelChart'), {
+  type:'doughnut',
+  data:{
+    labels:Object.keys(DATA.channelTotals),
+    datasets:[{data:Object.values(DATA.channelTotals), backgroundColor:Object.keys(DATA.channelTotals).map(k=>colors[k]), borderWidth:0}]
+  },
+  options:{cutout:'62%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.label+': '+money(c.parsed)+' ('+(c.parsed/DATA.summary.totalRevenue*100).toFixed(1)+'%)'}}}}
+});
+
+new Chart(document.getElementById('orderChart'), {
+  type:'line',
+  data:{labels:DATA.months,datasets:[{label:'Số đơn',data:DATA.orders,borderColor:'#22c55e',backgroundColor:'#22c55e22',fill:true,tension:.35,pointRadius:4}]},
+  options:{plugins:{tooltip:{callbacks:{label:c=>' Số đơn: '+c.parsed.y.toLocaleString('vi-VN')}}}}
+});
+
+new Chart(document.getElementById('aovChart'), {
+  type:'line',
+  data:{labels:DATA.months,datasets:[{label:'AOV',data:DATA.aov,borderColor:'#fbbf24',backgroundColor:'#fbbf2422',fill:true,tension:.35,pointRadius:4}]},
+  options:{scales:{y:{ticks:{callback:v=>(v/1000).toFixed(0)+'K'}}},plugins:{tooltip:{callbacks:{label:c=>' AOV: '+money(c.parsed.y)}}}}
+});
+
+const delivery = DATA.months.map((_,i)=>DATA.channels['Grab'][i]+DATA.channels['Shopee'][i]+DATA.channels['Be'][i]+DATA.channels['Xanh SM'][i]);
+const store = DATA.channels['Tại cửa hàng'];
+new Chart(document.getElementById('deliveryStoreChart'), {
+  type:'bar',
+  data:{labels:DATA.months,datasets:[
+    {label:'Delivery',data:delivery,backgroundColor:'#38bdf8cc',borderRadius:5,stack:'s'},
+    {label:'Tại cửa hàng',data:store,backgroundColor:'#a78bfacc',borderRadius:5,stack:'s'}
+  ]},
+  options:{scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>shortMoney(v)}}},plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.y)}}}}
+});
+
+const TOP_PRODUCTS = [{"name": "Gà chua cay - nóng tính - size Mi nơ (M)", "qty": 1602, "revenue": 89702000, "profit": 35200520, "group": "SỐT NÓNG TÍNH - CHUA CAY"}, {"name": "Gà tương tỏi - căng đét - size Mi nơ (M)", "qty": 1376, "revenue": 78372000, "profit": 42392148, "group": "SỐT CĂNG ĐÉT - TƯƠNG TỎI"}, {"name": "Gà chua ngọt - chảnh chọe - size Mi nơ (M)", "qty": 1323, "revenue": 75699000, "profit": 30760598, "group": "SỐT CHẢNH CHỌE - CHUA NGỌT"}, {"name": "Gà chua cay - nóng tính - size Bé bự (L)", "qty": 1130, "revenue": 98934000, "profit": 52252658, "group": "SỐT NÓNG TÍNH - CHUA CAY"}, {"name": "Gà chua cay - nóng tính - size Đại ca (XL)", "qty": 1021, "revenue": 122823000, "profit": 53684845, "group": "SỐT NÓNG TÍNH - CHUA CAY"}, {"name": "Gà chua cay - nóng tính - size Em bé (S)", "qty": 966, "revenue": 33099000, "profit": 13386929, "group": "SỐT NÓNG TÍNH - CHUA CAY"}, {"name": "Gà chua ngọt - chảnh chọe - size Bé bự (L)", "qty": 953, "revenue": 84227000, "profit": 27449018, "group": "SỐT CHẢNH CHỌE - CHUA NGỌT"}, {"name": "Gà tương tỏi - căng đét - size Em bé (S)", "qty": 905, "revenue": 30928000, "profit": 12281545, "group": "SỐT CĂNG ĐÉT - TƯƠNG TỎI"}, {"name": "Gà tương tỏi - căng đét - size Bé bự (L)", "qty": 883, "revenue": 77533000, "profit": 39411493, "group": "SỐT CĂNG ĐÉT - TƯƠNG TỎI"}, {"name": "Gà phô mai - u mê - size Em bé (S)", "qty": 770, "revenue": 33755000, "profit": 18991326, "group": "SỐT U MÊ - PHÔ MAI"}, {"name": "Gà chua ngọt - chảnh chọe - size Em bé (S)", "qty": 734, "revenue": 25593000, "profit": 12641564, "group": "SỐT CHẢNH CHỌE - CHUA NGỌT"}];
+const TOP_GROUPS = [{"name": "SỐT NÓNG TÍNH - CHUA CAY", "qty": 5774, "revenue": 393095000, "profit": 183934312}, {"name": "SỐT CĂNG ĐÉT - TƯƠNG TỎI", "qty": 4575, "revenue": 306034000, "profit": 158918421}, {"name": "SỐT CHẢNH CHỌE - CHUA NGỌT", "qty": 4543, "revenue": 310823000, "profit": 136051772}, {"name": "LẮC TƯNG BỪNG - PHÔ MAI", "qty": 2318, "revenue": 133709000, "profit": 53217955}, {"name": "LẮC SÀNH ĐIỆU - BƠ MẬT ONG", "qty": 2273, "revenue": 144229000, "profit": 67183351}, {"name": "SỐT U MÊ - PHÔ MAI", "qty": 2002, "revenue": 146020000, "profit": 41079896}, {"name": "TRÀ SỮA - NƯỚC", "qty": 1836, "revenue": 48677000, "profit": 18089265}, {"name": "LẮC TÉ KHÓI - MALA", "qty": 1151, "revenue": 79015000, "profit": 34986409}];
+
+new Chart(document.getElementById('topProductChart'), {
+  type:'bar',
+  data:{labels:TOP_PRODUCTS.map(x=>x.name.length>32 ? x.name.slice(0,32)+'…' : x.name),datasets:[{label:'Số lượng',data:TOP_PRODUCTS.map(x=>x.qty),backgroundColor:'#22c55ecc',borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Số lượng: '+c.parsed.x.toLocaleString('vi-VN')}}},scales:{x:{ticks:{callback:v=>v.toLocaleString('vi-VN')}}}}
+});
+
+new Chart(document.getElementById('topGroupChart'), {
+  type:'bar',
+  data:{labels:TOP_GROUPS.map(x=>x.name.length>26 ? x.name.slice(0,26)+'…' : x.name),datasets:[{label:'Số lượng',data:TOP_GROUPS.map(x=>x.qty),backgroundColor:'#fbbf24cc',borderRadius:5}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Số lượng: '+c.parsed.x.toLocaleString('vi-VN')}}},scales:{x:{ticks:{callback:v=>v.toLocaleString('vi-VN')}}}}
+});
+
+
+const MONTHLY_COSTS = [8091716, 5316770, 5813096, 3576995, 4507351, 744000];
+const COST_MIX = {
+  "Facebook Ads": 17437824,
+  "TikTok Ads": 5350024,
+  "POSM": 4016270,
+  "Quà tặng khách hàng": 5122000,
+  "Khác": 1026550
+};
+
+if (document.getElementById('monthlyCostChart')) {
+  new Chart(document.getElementById('monthlyCostChart'), {
+    type:'bar',
+    data:{
+      labels:DATA.months,
+      datasets:[
+        {label:'Chi phí cửa hàng', data:MONTHLY_COSTS, backgroundColor:'#f43f5ecc', borderRadius:5},
+        {label:'Doanh thu thuần', data:DATA.netRevenue, type:'line', borderColor:'#38bdf8', borderWidth:2.5, pointRadius:4, tension:.35}
+      ]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      scales:{y:{ticks:{callback:v=>shortMoney(v)}}},
+      plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+money(c.parsed.y)}}}
+    }
+  });
+}
+
+if (document.getElementById('costMixChart')) {
+  new Chart(document.getElementById('costMixChart'), {
+    type:'doughnut',
+    data:{
+      labels:Object.keys(COST_MIX),
+      datasets:[{data:Object.values(COST_MIX), backgroundColor:['#3b82f6','#fbbf24','#22c55e','#a78bfa','#94a3b8'], borderWidth:0}]
+    },
+    options:{
+      responsive:true,
+      maintainAspectRatio:false,
+      cutout:'62%',
+      plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>' '+c.label+': '+money(c.parsed)+' ('+(c.parsed/33071928*100).toFixed(1)+'%)'}}}
+    }
+  });
+}
+
+</script>
+</body>
+</html>
